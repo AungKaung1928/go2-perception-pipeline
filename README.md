@@ -92,6 +92,27 @@ Test without Gazebo: `cd src/perception_pipeline && launch_test test/test_launch
 
 The launch test's known-answer cloud (CI run 273a387, CSV artifact plotted by `scripts/plot_filter.py`).
 
+## Public replay, first milestone (qualitative)
+
+The same PCL pass-through, run outside ROS on 6 recorded scans from a real car, next to one alternative: a RANSAC plane fit (`pcl::SACSegmentation`, `SACMODEL_PLANE`). Data: the 6 KITTI Velodyne HDL-64E scans bundled in [Patchwork++](https://github.com/url-kaist/patchwork-plusplus/tree/master/data) (about 124k points each, sensor frame, no tf, no timestamps). The scans are KITTI data (CC BY-NC-SA 3.0) and are not stored here; `bench/fetch_kitti6.sh` downloads them by pinned commit and checks sha256.
+
+The node's cut (-0.3 m) is for the Go2 mount; here it is moved to the KITTI mount: ground at -1.73 m (Geiger et al., IJRR 2013), so pass-through calls ground everything below z = -1.53 m (0.2 m band). RANSAC uses the same 0.2 m as its inlier distance.
+
+| Per scan (6 scans) | Pass-through | RANSAC plane |
+|---|---|---|
+| Called ground | 51.0-54.8 % | 52.5-55.0 % |
+| Time, filter call only, 1 thread, median of 7 | 0.40-0.67 ms | 69-94 ms |
+
+Shared ground / ground of either method: 0.82-0.84 per scan, so the two disagree on about 1 in 6 ground points. The fitted plane sits 1.74-1.76 m below the sensor and is tilted 1.6-2.0 deg from the sensor's horizontal; a fixed z cut cannot follow that tilt (1.8 deg is 0.63 m of height at 20 m, three times the band). There are no labels, so this says where the methods differ, not which one is right. Numbers: `runs/kitti6_r1.json`. Timing: Intel Core Ultra 5 225H laptop, WSL2, pinned to one core; not a Jetson, not end-to-end.
+
+![Top-down render of scan 000000, 80 m x 80 m, forward up: left pass-through, right RANSAC plane; grey = ground, red = kept as obstacle](docs/kitti_000000_topdown.png)
+
+Scan 000000, left pass-through, right RANSAC; grey ground, red kept. Render derived from KITTI data, CC BY-NC-SA 3.0.
+
+Reproduce (needs PCL 1.12 dev headers and CMake, no ROS): `bench/reproduce.sh` builds, runs the known-answer test (flat plane + box: both methods must split it exactly), fetches the scans into `bench/data/`, reruns, and fails if any point count differs from `runs/kitti6_r1.json`.
+
+Next: per-point ground labels (SemanticKITTI) to turn this into a ground F1 per method.
+
 ## License
 
 MIT, see LICENSE.
