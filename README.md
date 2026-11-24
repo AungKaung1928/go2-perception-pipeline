@@ -96,7 +96,7 @@ The launch test's known-answer cloud (CI run 273a387, CSV artifact plotted by `s
 
 The same PCL pass-through, run outside ROS on 6 recorded scans from a real car, next to one alternative: a RANSAC plane fit (`pcl::SACSegmentation`, `SACMODEL_PLANE`). Data: the 6 KITTI Velodyne HDL-64E scans bundled in [Patchwork++](https://github.com/url-kaist/patchwork-plusplus/tree/master/data) (about 124k points each, sensor frame, no tf, no timestamps). The scans are KITTI data (CC BY-NC-SA 3.0) and are not stored here; `bench/fetch_kitti6.sh` downloads them by pinned commit and checks sha256.
 
-The node's cut (-0.3 m) is for the Go2 mount; here it is moved to the KITTI mount: ground at -1.73 m (Geiger et al., IJRR 2013), so pass-through calls ground everything below z = -1.53 m (0.2 m band). RANSAC uses the same 0.2 m as its inlier distance, 1000 iterations and PCL's fixed seed (12345), so reruns give identical counts.
+The node's cut (-0.3 m) is for the Go2 mount; here it is moved to the KITTI mount: ground at -1.73 m ([Geiger et al., IJRR 2013](https://www.cvlibs.net/publications/Geiger2013IJRR.pdf), sensor setup figure), so pass-through calls ground everything below z = -1.53 m (0.2 m band). RANSAC uses the same 0.2 m as its inlier distance, 1000 iterations and PCL's fixed seed (12345), so reruns give identical counts.
 
 | Per scan (6 scans) | Pass-through | RANSAC plane |
 |---|---|---|
