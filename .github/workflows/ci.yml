@@ -34,6 +34,12 @@ jobs:
           cd src/perception_pipeline
           FILTER_CSV=$GITHUB_WORKSPACE/filter.csv launch_test test/test_launch_filter.py
           python3 scripts/plot_filter.py $GITHUB_WORKSPACE/filter.csv $GITHUB_WORKSPACE/filter.svg
+      - name: Ground bench known-answer test (standalone CMake, no ROS)
+        run: |
+          cd src/perception_pipeline
+          cmake -S bench -B bench/build -DCMAKE_BUILD_TYPE=Release
+          cmake --build bench/build -j2
+          ctest --test-dir bench/build --output-on-failure
       - name: Upload the filter result
         uses: actions/upload-artifact@v4
         with:
