@@ -49,7 +49,8 @@ std::vector<Label> passthrough_split(const Cloud::Ptr & cloud, float z_min, floa
 std::vector<Label> ransac_split(
   const Cloud::Ptr & cloud, double dist, int max_iter, std::vector<float> * coeffs)
 {
-  pcl::SACSegmentation<pcl::PointXYZ> seg;
+  // random = false: PCL seeds its RNG with 12345 (pcl/sample_consensus/sac.h), so reruns give the same plane.
+  pcl::SACSegmentation<pcl::PointXYZ> seg(false);
   seg.setOptimizeCoefficients(true);
   seg.setModelType(pcl::SACMODEL_PLANE);
   seg.setMethodType(pcl::SAC_RANSAC);
