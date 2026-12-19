@@ -4,6 +4,12 @@ A custom ROS2 C++ perception pipeline for the Unitree Go2 quadruped robot in Gaz
 Subscribes to raw Velodyne LiDAR point clouds, removes ground plane using PCL PassThrough filter,
 and publishes filtered obstacle points for downstream perception tasks.
 
+![Top-down render of scan 000000, 80 m x 80 m, forward up: left pass-through, right RANSAC plane; grey = ground, red = kept as obstacle](docs/kitti_000000_topdown.png)
+
+Scan 000000, left pass-through, right RANSAC; grey ground, red kept. Render derived from KITTI data, CC BY-NC-SA 3.0.
+
+On 6 real KITTI scans the node's pass-through and a RANSAC plane both call 51-55 % of points ground but agree on only 0.82-0.84 of them; RANSAC costs 69-94 ms per scan vs 0.40-0.67 ms. Details: [Public replay](#public-replay-first-milestone-qualitative).
+
 ## What This Does
 
 - Raw LiDAR `/velodyne_points` → ground filter node → `/velodyne_filtered` (obstacles only)
@@ -105,9 +111,7 @@ The node's cut (-0.3 m) is for the Go2 mount; here it is moved to the KITTI moun
 
 Shared ground / ground of either method: 0.82-0.84 per scan, so the two disagree on about 1 in 6 ground points. The fitted plane sits 1.74-1.76 m below the sensor and is tilted 1.6-2.0 deg from the sensor's horizontal; a fixed z cut cannot follow that tilt (1.8 deg is 0.63 m of height at 20 m, three times the band). There are no labels, so this says where the methods differ, not which one is right. Numbers: `runs/kitti6_r1.json`. Timing: Intel Core Ultra 5 225H laptop, WSL2, pinned to one core; not a Jetson, not end-to-end.
 
-![Top-down render of scan 000000, 80 m x 80 m, forward up: left pass-through, right RANSAC plane; grey = ground, red = kept as obstacle](docs/kitti_000000_topdown.png)
-
-Scan 000000, left pass-through, right RANSAC; grey ground, red kept. Render derived from KITTI data, CC BY-NC-SA 3.0.
+Render of scan 000000: top of this page.
 
 Reproduce (needs PCL 1.12 dev headers and CMake, no ROS): `bench/reproduce.sh` builds, runs the known-answer test (flat plane + box: both methods must split it exactly), fetches the scans into `bench/data/`, reruns, and fails if any point count differs from `runs/kitti6_r1.json`.
 
