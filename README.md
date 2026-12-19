@@ -1,8 +1,8 @@
 # Go2 Perception Pipeline
 
 A custom ROS2 C++ perception pipeline for the Unitree Go2 quadruped robot in Gazebo simulation.
-Subscribes to raw Velodyne LiDAR point clouds, removes ground plane using PCL PassThrough filter,
-and publishes filtered obstacle points for downstream perception tasks.
+Subscribes to raw Velodyne LiDAR point clouds, drops ground points with a fixed height cut (PCL PassThrough,
+keeps -0.3 m <= z <= 5.0 m; no plane fit), and publishes the remaining obstacle points for downstream perception tasks.
 
 ![Top-down render of scan 000000, 80 m x 80 m, forward up: left pass-through, right RANSAC plane; grey = ground, red = kept as obstacle](docs/kitti_000000_topdown.png)
 
