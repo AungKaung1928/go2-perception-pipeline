@@ -39,8 +39,9 @@ def test_claims_file():
     steps = CLAIMS['scan_motion_m']['steps']
     must(f"{span(steps, '%.2f')} m apart, about {sum(steps):.1f} m in total")
     f = CLAIMS['floor_after_cut']
-    for row in zip(f['pitch_deg'], f['raw'], f['kept'], f['floor_kept'], f['floor']):
-        must('| {} deg | {:,} | {:,} | {:,} of {:,} |'.format(*row))
+    for row in zip(f['pitch_deg'], f['raw'], f['kept'], f['floor_kept'], f['floor'],
+                   f['level_kept'], f['level_floor_kept']):
+        must('| {} deg | {:,} | {:,} | {:,} of {:,} | {:,} | {:,} |'.format(*row))
     assert f"at most {max(r - g for r, g in zip(f['raw'], f['floor'])):,} points are not floor" in README
 
 

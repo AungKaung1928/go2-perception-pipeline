@@ -4,6 +4,7 @@
   "floor_after_cut": {
     "from": "scripts/world_raycast.py, a model of the Gazebo world, not a Gazebo log",
     "pitch_deg": [0, 1, 2, 3], "raw": [4888, 4846, 4835, 4845], "kept": [2098, 2287, 2912, 3208],
-    "floor": [2719, 2714, 2679, 2712], "floor_kept": [0, 219, 866, 1211]
+    "floor": [2719, 2714, 2679, 2712], "floor_kept": [0, 219, 866, 1211],
+    "level_kept": [2098, 2052, 2078, 2086], "level_floor_kept": [0, 0, 0, 0]
   }
 }

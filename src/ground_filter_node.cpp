@@ -4,6 +4,13 @@
 #include <pcl/point_cloud.h>
 #include <pcl/point_types.h>
 #include <pcl/filters/passthrough.h>
+#include <pcl/common/io.h>
+#include <pcl/common/transforms.h>
+#include <tf2_ros/buffer.h>
+#include <tf2_ros/transform_listener.h>
+
+#include <memory>
+#include <string>
 
 class GroundFilterNode : public rclcpp::Node
 {
@@ -17,6 +24,13 @@ public:
     pub_ = this->create_publisher<sensor_msgs::msg::PointCloud2>(
       "/velodyne_filtered", 10);
 
+    // Frame whose z axis is up, e.g. base_footprint. Empty: cut along the sensor's own z axis.
+    level_frame_ = this->declare_parameter<std::string>("level_frame", "");
+    if (!level_frame_.empty()) {
+      tf_buffer_ = std::make_unique<tf2_ros::Buffer>(this->get_clock());
+      tf_listener_ = std::make_unique<tf2_ros::TransformListener>(*tf_buffer_);
+    }
+
     RCLCPP_INFO(this->get_logger(), "Ground filter node started");
   }
 
@@ -27,12 +41,19 @@ private:
     pcl::fromROSMsg(*msg, *cloud);
 
     pcl::PassThrough<pcl::PointXYZ> pass;
-    pass.setInputCloud(cloud);
+    pass.setInputCloud(level_frame_.empty() ? cloud : levelled(*cloud, msg->header));
+    if (!pass.getInputCloud()) {return;}
     pass.setFilterFieldName("z");
     pass.setFilterLimits(-0.3, 5.0);
 
     pcl::PointCloud<pcl::PointXYZ>::Ptr filtered(new pcl::PointCloud<pcl::PointXYZ>);
-    pass.filter(*filtered);
+    if (level_frame_.empty()) {
+      pass.filter(*filtered);
+    } else {  // choose on the levelled heights, publish the original points
+      pcl::Indices kept;
+      pass.filter(kept);
+      pcl::copyPointCloud(*cloud, kept, *filtered);
+    }
 
     sensor_msgs::msg::PointCloud2 output;
     pcl::toROSMsg(*filtered, output);
@@ -43,6 +64,29 @@ private:
       cloud->size(), filtered->size());
   }
 
+  // The cloud turned (not moved) into level_frame, so z stays relative to the sensor and the limits
+  // keep their meaning. Null when tf is missing: a tilted cut would pass floor off as obstacles.
+  pcl::PointCloud<pcl::PointXYZ>::Ptr levelled(
+    const pcl::PointCloud<pcl::PointXYZ> & cloud, const std_msgs::msg::Header & header)
+  {
+    try {
+      const auto q = tf_buffer_->lookupTransform(
+        level_frame_, header.frame_id, header.stamp,
+        rclcpp::Duration::from_seconds(0.05)).transform.rotation;
+      pcl::PointCloud<pcl::PointXYZ>::Ptr out(new pcl::PointCloud<pcl::PointXYZ>);
+      pcl::transformPointCloud(
+        cloud, *out, Eigen::Affine3f(Eigen::Quaternionf(Eigen::Quaterniond(q.w, q.x, q.y, q.z))));
+      return out;
+    } catch (const tf2::TransformException & e) {
+      RCLCPP_WARN_THROTTLE(
+        this->get_logger(), *this->get_clock(), 2000, "Cloud dropped, no tf: %s", e.what());
+      return nullptr;
+    }
+  }
+
+  std::string level_frame_;
+  std::unique_ptr<tf2_ros::Buffer> tf_buffer_;
+  std::unique_ptr<tf2_ros::TransformListener> tf_listener_;
   rclcpp::Subscription<sensor_msgs::msg::PointCloud2>::SharedPtr sub_;
   rclcpp::Publisher<sensor_msgs::msg::PointCloud2>::SharedPtr pub_;
 };

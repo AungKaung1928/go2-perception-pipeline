@@ -3,7 +3,7 @@
 A custom ROS2 C++ perception pipeline for the Unitree Go2 quadruped robot in Gazebo simulation.
 Subscribes to raw Velodyne LiDAR point clouds, removes low points with a fixed height cut (PCL PassThrough,
 keeps -0.3 m <= z <= 5.0 m; no plane fit), and publishes the rest for downstream perception tasks. On a flat floor with a level body that
-leaves the obstacles; when the body pitches, floor points come through too ([how many](#pipeline)).
+leaves the obstacles; when the body pitches, floor points come through too, unless `level_frame` is set ([how many](#pipeline)).
 
 ![Top-down render of scan 000000, 80 m x 80 m, forward up: left pass-through, right RANSAC plane; grey = ground, red = kept as obstacle](docs/kitti_000000_topdown.png)
 
@@ -70,6 +70,8 @@ Terminal 2 — Run perception node:
 ```bash
 source ~/go2_sim_ws/install/setup.bash
 ros2 run perception_pipeline ground_filter_node
+# or, to cut on heights levelled with tf:
+ros2 run perception_pipeline ground_filter_node --ros-args -p level_frame:=base_footprint
 ```
 
 Terminal 3 — Launch RViz with saved config:
@@ -93,16 +95,24 @@ ros2 run teleop_twist_keyboard teleop_twist_keyboard
 /velodyne_filtered (points inside the band)
 ```
 
-The cut is in the sensor frame, so it does not follow the body. A ray-cast model of this world (`scripts/world_raycast.py`: robot at the origin, default stance of the Go2 simulation package, not a Gazebo log) gives:
+By default the cut is in the sensor frame, so it tilts with the body. With `level_frame` set, the node turns the cloud into that frame with tf before it applies the limits. A ray-cast model of this world (`scripts/world_raycast.py`: robot at the origin, default stance of the Go2 simulation package, not a Gazebo log) gives:
 
-| Body pitch | Raw points | Kept | Floor points kept |
-|---|---|---|---|
-| 0 deg | 4,888 | 2,098 | 0 of 2,719 |
-| 1 deg | 4,846 | 2,287 | 219 of 2,714 |
-| 2 deg | 4,835 | 2,912 | 866 of 2,679 |
-| 3 deg | 4,845 | 3,208 | 1,211 of 2,712 |
+| Body pitch | Raw points | Kept | Floor points kept | Kept, `level_frame` | Floor points kept, `level_frame` |
+|---|---|---|---|---|---|
+| 0 deg | 4,888 | 2,098 | 0 of 2,719 | 2,098 | 0 |
+| 1 deg | 4,846 | 2,287 | 219 of 2,714 | 2,052 | 0 |
+| 2 deg | 4,835 | 2,912 | 866 of 2,679 | 2,078 | 0 |
+| 3 deg | 4,845 | 3,208 | 1,211 of 2,712 | 2,086 | 0 |
 
-Test without Gazebo: `cd src/perception_pipeline && launch_test test/test_launch_filter.py` (after `source install/setup.bash`) starts the installed node, sends one cloud with points just inside and outside those limits and checks exactly which come back (9 sent: 4 inside, 4 outside, 1 NaN; only the 4 inside return). CI runs it in `ros:humble` on every push to main.
+The `level_frame` columns assume an exact attitude and a flat floor. This option was tested with a launch test and this model only, not in Gazebo and not on a robot.
+
+How `level_frame` behaves:
+- Only the rotation is used. Heights stay relative to the sensor, so -0.3 m means the same as before, and the published points keep their own frame and stamp.
+- The transform is looked up at the cloud's timestamp, waiting up to 50 ms. Without it the cloud is dropped with a warning: falling back to the tilted cut would publish floor as obstacles without a sign.
+- It is only as good as the frame. In the simulation package `base_footprint` is the plane of the feet when 3 or 4 touch the ground. With fewer it needs the IMU, and that is off by default (`orientation_from_imu`), so part of the tilt can remain while trotting. `odom` adds no levelling: its filter runs in 2D mode on top of `base_footprint`. `base_link` tilts with the body.
+- It does not solve slopes or stairs. That needs a ground fit.
+
+Test without Gazebo: `cd src/perception_pipeline && launch_test test/test_launch_filter.py` (after `source install/setup.bash`) starts the installed node, sends one cloud with points just inside and outside those limits and checks exactly which come back (9 sent: 4 inside, 4 outside, 1 NaN; only the 4 inside return). `test/test_launch_level.py` pitches the sensor 2 deg with tf and checks four cases: no parameter (3 floor points kept, 1 low obstacle lost), `level_frame` (exactly the 5 obstacles), a late transform and a missing one. CI runs both in `ros:humble` on every push to main.
 
 ![Launch-test cloud on a height axis: the 4 points between -0.3 m and 5.0 m come back, the 4 outside do not](docs/filter.svg)
 

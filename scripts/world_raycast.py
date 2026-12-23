@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""world_raycast.py: floor points that survive the node's -0.3 m cut when the body pitches.
+"""world_raycast.py: floor points that survive the node's -0.3 m cut when the body pitches,
+with the cut in the sensor frame and with level_frame (the cloud turned level first, exact attitude).
 Ray-casts the shapes of config/perception_world.world in MuJoCo, robot at the origin, with the VLP-16
 settings of unitree-go2-ros2 (velodyne.xacro at 5f69a9f: 440 x 16 rays, +-15 deg, 0.9 m minimum, 8 mm noise;
 mount 0.2 m forward and 0.1177 m above the trunk; gait.yaml nominal_height 0.225 m). A model, not a Gazebo log."""
@@ -27,6 +28,9 @@ for deg in (0, 1, 2, 3):
         geom.append(hit[0])
     dist, geom = np.array(dist), np.array(geom)
     raw = (geom >= 0) & (dist > .9) & (dist < 130)
-    z = rays[:, 2] * (dist + np.random.default_rng(0).normal(0, .008, len(dist)))
+    points = rays * (dist + np.random.default_rng(0).normal(0, .008, len(dist)))[:, None]
+    z, up = points[:, 2], (points @ R.T)[:, 2]
     kept, floor = raw & (z >= -.3) & (z <= 5.), raw & (geom == 0)
-    print(f'pitch {deg} deg: raw {raw.sum()}, kept {kept.sum()}, floor {floor.sum()}, floor kept {(kept & floor).sum()}')
+    level = raw & (up >= -.3) & (up <= 5.)
+    print(f'pitch {deg} deg: raw {raw.sum()}, floor {floor.sum()}, kept {kept.sum()}, floor kept {(kept & floor).sum()}, '
+          f'level_frame: kept {level.sum()}, floor kept {(level & floor).sum()}')
