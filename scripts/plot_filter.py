@@ -31,9 +31,9 @@ for i, (z, kept) in enumerate(rows):
     el.append(f'<circle cx="{x:.1f}" cy="{Y(z):.1f}" r="6" fill="{fill}" stroke="#005f73" stroke-width="2"/>')
     el.append(f'<text x="{x:.1f}" y="{Y(z) - 10:.1f}" text-anchor="middle" fill="#3f4d58" font-size="11">{z:g}</text>')
 n_in, n_out = len(rows), sum(k for _, k in rows)
-el.append(f'<text x="8" y="{H - 22}" fill="#3f4d58">{n_in} points sent on /velodyne_points (z, m, sensor frame); '
+el.append(f'<text x="8" y="{H - 22}" fill="#3f4d58">{n_in} finite points sent on /velodyne_points (z, m, sensor frame); '
           f'filled = returned ({n_out}).</text>')
-el.append(f'<text x="8" y="{H - 6}" fill="#3f4d58">From the CI launch test: points 0.01 m either side of each limit.</text>')
+el.append(f'<text x="8" y="{H - 6}" fill="#3f4d58">Launch test: two points 0.01 m either side of each limit, four further away.</text>')
 svg = (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" '
        f'font-family="Helvetica, Arial, sans-serif" font-size="12">\n' + '\n'.join(el) + '\n</svg>\n')
 open(sys.argv[2], 'w').write(svg)

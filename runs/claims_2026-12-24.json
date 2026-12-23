@@ -1,0 +1,9 @@
+{
+  "ransac_iterations": {"from": "bench/ransac_iterations.cpp on scans 000000-000005, PCL 1.12", "per_scan": [27, 25, 33, 29, 31, 32]},
+  "scan_motion_m": {"from": "scripts/scan_motion.py, ICP between neighbouring scans", "steps": [0.69, 0.70, 0.71, 0.74, 0.74]},
+  "floor_after_cut": {
+    "from": "scripts/world_raycast.py, a model of the Gazebo world, not a Gazebo log",
+    "pitch_deg": [0, 1, 2, 3], "raw": [4888, 4846, 4835, 4845], "kept": [2098, 2287, 2912, 3208],
+    "floor": [2719, 2714, 2679, 2712], "floor_kept": [0, 219, 866, 1211]
+  }
+}

@@ -34,6 +34,8 @@ jobs:
           cd src/perception_pipeline
           FILTER_CSV=$GITHUB_WORKSPACE/filter.csv launch_test test/test_launch_filter.py
           python3 scripts/plot_filter.py $GITHUB_WORKSPACE/filter.csv $GITHUB_WORKSPACE/filter.svg
+      - name: README numbers match runs/
+        run: python3 src/perception_pipeline/test/test_readme_numbers.py
       - name: Ground bench known-answer test (standalone CMake, no ROS)
         run: |
           cd src/perception_pipeline

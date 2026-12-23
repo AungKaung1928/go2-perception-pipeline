@@ -1,18 +1,19 @@
 # Go2 Perception Pipeline
 
 A custom ROS2 C++ perception pipeline for the Unitree Go2 quadruped robot in Gazebo simulation.
-Subscribes to raw Velodyne LiDAR point clouds, drops ground points with a fixed height cut (PCL PassThrough,
-keeps -0.3 m <= z <= 5.0 m; no plane fit), and publishes the remaining obstacle points for downstream perception tasks.
+Subscribes to raw Velodyne LiDAR point clouds, removes low points with a fixed height cut (PCL PassThrough,
+keeps -0.3 m <= z <= 5.0 m; no plane fit), and publishes the rest for downstream perception tasks. On a flat floor with a level body that
+leaves the obstacles; when the body pitches, floor points come through too ([how many](#pipeline)).
 
 ![Top-down render of scan 000000, 80 m x 80 m, forward up: left pass-through, right RANSAC plane; grey = ground, red = kept as obstacle](docs/kitti_000000_topdown.png)
 
 Scan 000000, left pass-through, right RANSAC; grey ground, red kept. Render derived from KITTI data, CC BY-NC-SA 3.0.
 
-On 6 real KITTI scans the node's pass-through and a RANSAC plane both call 51-55 % of points ground but agree on only 0.82-0.84 of them; RANSAC costs 69-94 ms per scan vs 0.40-0.67 ms. Details: [Public replay](#public-replay-first-milestone-qualitative).
+On 6 neighbouring KITTI scans (one stretch of road) the node's pass-through and a RANSAC plane both call 51-55 % of points ground but agree on only 0.82-0.84 of them; RANSAC costs 69-94 ms per scan vs 0.40-0.67 ms. Details: [Public replay](#public-replay-first-milestone-qualitative).
 
 ## What This Does
 
-- Raw LiDAR `/velodyne_points` → ground filter node → `/velodyne_filtered` (obstacles only)
+- Raw LiDAR `/velodyne_points` → ground filter node → `/velodyne_filtered` (points inside the height band)
 - Custom Gazebo world with walls, boxes, and obstacles
 - Pre-configured RViz layout showing raw (white) vs filtered (red) point clouds
 - Teleop keyboard control of the Go2 in simulation
@@ -85,37 +86,54 @@ ros2 run teleop_twist_keyboard teleop_twist_keyboard
 
 ## Pipeline
 ```
-/velodyne_points (raw, ~9Hz, ~5000 pts)
+/velodyne_points (raw)
         |
   ground_filter_node (PCL PassThrough, keeps -0.3 m <= z <= 5.0 m in the sensor frame)
         |
-/velodyne_filtered (obstacles only, ~2700 pts)
+/velodyne_filtered (points inside the band)
 ```
 
-Test without Gazebo: `cd src/perception_pipeline && launch_test test/test_launch_filter.py` (after `source install/setup.bash`) starts the installed node, sends one cloud with points just inside and outside those limits and checks exactly which come back (9 sent: 4 inside, 4 outside, 1 NaN; only the 4 inside return). CI runs it in `ros:humble` on every push.
+The cut is in the sensor frame, so it does not follow the body. A ray-cast model of this world (`scripts/world_raycast.py`: robot at the origin, default stance of the Go2 simulation package, not a Gazebo log) gives:
 
-![Launch-test cloud on a height axis: the 4 points between -0.3 m and 5.0 m come back, the 4 just outside do not](docs/filter.svg)
+| Body pitch | Raw points | Kept | Floor points kept |
+|---|---|---|---|
+| 0 deg | 4,888 | 2,098 | 0 of 2,719 |
+| 1 deg | 4,846 | 2,287 | 219 of 2,714 |
+| 2 deg | 4,835 | 2,912 | 866 of 2,679 |
+| 3 deg | 4,845 | 3,208 | 1,211 of 2,712 |
 
-The launch test's known-answer cloud (CI run 273a387, CSV artifact plotted by `scripts/plot_filter.py`).
+Test without Gazebo: `cd src/perception_pipeline && launch_test test/test_launch_filter.py` (after `source install/setup.bash`) starts the installed node, sends one cloud with points just inside and outside those limits and checks exactly which come back (9 sent: 4 inside, 4 outside, 1 NaN; only the 4 inside return). CI runs it in `ros:humble` on every push to main.
+
+![Launch-test cloud on a height axis: the 4 points between -0.3 m and 5.0 m come back, the 4 outside do not](docs/filter.svg)
+
+The launch test's known-answer cloud (CSV written by the test, plotted by `scripts/plot_filter.py`). The NaN point has no height, so the figure shows 8.
 
 ## Public replay, first milestone (qualitative)
 
-The same PCL pass-through, run outside ROS on 6 recorded scans from a real car, next to one alternative: a RANSAC plane fit (`pcl::SACSegmentation`, `SACMODEL_PLANE`). Data: the 6 KITTI Velodyne HDL-64E scans bundled in [Patchwork++](https://github.com/url-kaist/patchwork-plusplus/tree/master/data) (about 124k points each, sensor frame, no tf, no timestamps). The scans are KITTI data (CC BY-NC-SA 3.0) and are not stored here; `bench/fetch_kitti6.sh` downloads them by pinned commit and checks sha256.
+The same PCL pass-through, run outside ROS on 6 recorded scans from a real car (neighbouring scans are 0.69-0.74 m apart, about 3.6 m in total, so this is one place, not six), next to one alternative: a RANSAC plane fit (`pcl::SACSegmentation`, `SACMODEL_PLANE`). Data: the 6 KITTI Velodyne HDL-64E scans bundled in [Patchwork++](https://github.com/url-kaist/patchwork-plusplus/tree/master/data) (about 124k points each, sensor frame, no tf, no timestamps). The scans are KITTI data (CC BY-NC-SA 3.0) and are not stored here; `bench/fetch_kitti6.sh` downloads them by pinned commit and checks sha256.
 
-The node's cut (-0.3 m) is for the Go2 mount; here it is moved to the KITTI mount: ground at -1.73 m ([Geiger et al., IJRR 2013](https://www.cvlibs.net/publications/Geiger2013IJRR.pdf), sensor setup figure), so pass-through calls ground everything below z = -1.53 m (0.2 m band). RANSAC uses the same 0.2 m as its inlier distance, 1000 iterations and PCL's fixed seed (12345), so reruns give identical counts.
+The node's cut (-0.3 m) is for the Go2 mount; here it is moved to the KITTI mount: ground at -1.73 m ([Geiger et al., IJRR 2013](https://www.cvlibs.net/publications/Geiger2013IJRR.pdf), sensor setup figure), so pass-through calls ground everything below z = -1.53 m (0.2 m band). RANSAC uses the same 0.2 m as its inlier distance, at most 1000 iterations (PCL stops early at 99 % confidence, here after 25-33) and PCL's fixed seed (12345), so reruns give identical counts.
 
 | Per scan (6 scans) | Pass-through | RANSAC plane |
 |---|---|---|
 | Called ground | 51.0-54.8 % | 52.5-55.0 % |
-| Time, filter call only, 1 thread, median of 7 | 0.40-0.67 ms | 69-94 ms |
+| Time, filter call plus one label per point, 1 thread, median of 7 | 0.40-0.67 ms | 69-94 ms |
 
-Shared ground / ground of either method: 0.82-0.84 per scan, so the two disagree on about 1 in 6 ground points. The fitted plane sits 1.74-1.76 m below the sensor and is tilted 1.6-2.0 deg from the sensor's horizontal; a fixed z cut cannot follow that tilt (1.8 deg is 0.63 m of height at 20 m, three times the band). There are no labels, so this says where the methods differ, not which one is right. Numbers: `runs/kitti6_r1.json`. Timing: Intel Core Ultra 5 225H laptop, WSL2, pinned to one core; not a Jetson, not end-to-end.
+Shared ground / ground of either method: 0.82-0.84 per scan, so the two disagree on about 1 in 6 ground points. The fitted plane sits 1.74-1.76 m below the sensor and is tilted 1.5-2.0 deg from the sensor's horizontal; a fixed z cut cannot follow that tilt (1.8 deg is 0.63 m of height at 20 m, three times the band). There are no labels, so this says where the methods differ, not which one is right. Numbers: `runs/kitti6_r1.json`; iterations and scan spacing: `runs/claims_2026-12-24.json`. Timing: Intel Core Ultra 5 225H laptop, WSL2, pinned to one core; not a Jetson, not end-to-end.
 
 Render of scan 000000: top of this page.
 
 Reproduce (needs PCL 1.12 dev headers and CMake, no ROS): `bench/reproduce.sh` builds, runs the known-answer test (flat plane + box: both methods must split it exactly), fetches the scans into `bench/data/`, reruns, and fails if any point count differs from `runs/kitti6_r1.json`.
 
 Next: per-point ground labels (SemanticKITTI) to turn this into a ground F1 per method.
+
+## Corrections
+
+- 2026-12-24: "obstacles only" was too wide: floor points pass the cut when the body pitches (table above).
+- 2026-12-24: removed "~9Hz, ~5000 pts" and "~2700 pts" from the pipeline: no log was kept. In the ray-cast model at most 2,169 points are not floor, so 2,700 kept points would include floor.
+- 2026-12-24: the 6 KITTI scans are neighbours on one stretch of road, not six places.
+- 2026-12-24: RANSAC ran 25-33 iterations per scan, not 1000; 1000 is the limit.
+- 2026-12-24: plane tilt is 1.5-2.0 deg, not 1.6-2.0; the timed call also builds one label per point.
 
 ## License
 

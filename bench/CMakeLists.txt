@@ -16,6 +16,9 @@ target_compile_options(ground_split PUBLIC -Wall -Wextra)
 add_executable(ground_bench ground_bench.cpp)
 target_link_libraries(ground_bench ground_split)
 
+add_executable(ransac_iterations ransac_iterations.cpp)
+target_link_libraries(ransac_iterations ground_split)
+
 enable_testing()
 add_executable(test_ground_split test_ground_split.cpp)
 target_link_libraries(test_ground_split ground_split)
