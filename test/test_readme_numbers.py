@@ -52,6 +52,55 @@ def test_filter_limits():
     test = (ROOT / 'test/test_launch_filter.py').read_text()
     kept, dropped = (len(re.search(rf'{n}_Z = \[(.*)\]', test)[1].split(',')) for n in ('KEPT', 'DROPPED'))
     must(f'({kept + dropped + 1} sent: {kept} inside, {dropped} outside, 1 NaN; only the {kept} inside return)')
+    must(f'The NaN point has no height, so the figure shows {kept + dropped}.')
+
+
+def test_kitti_settings():
+    """Scan count, mount height, band, RANSAC settings and the timing conditions, from runs/kitti6_r1.json and the bench code."""
+    k = json.loads((ROOT / 'runs/kitti6_r1.json').read_text())
+    n = len(SCANS)
+    for text in (f'On {n} neighbouring KITTI scans', f'run outside ROS on {n} recorded scans', f'the {n} KITTI Velodyne HDL-64E scans',
+                 f'| Per scan ({n} scans) |'):
+        must(text)
+    mean_k = round(sum(s['points'] for s in SCANS) / n / 1000)
+    assert all(abs(s['points'] / 1000 - mean_k) < 1 for s in SCANS)
+    must(f'(about {mean_k}k points each')
+    band, r = k['margin_m'], k['ransac']
+    assert abs(k['passthrough']['z_min'] - (band - k['sensor_height_m'])) < 1e-9 and r['distance_m'] == band
+    must(f"ground at -{k['sensor_height_m']} m")
+    must(f"below z = {k['passthrough']['z_min']} m ({band} m band)")
+    must(f"RANSAC uses the same {r['distance_m']} m as its inlier distance, at most {r['max_iterations']} iterations")
+    bench = (ROOT / 'bench/ransac_iterations.cpp').read_text() + (ROOT / 'bench/ground_split.cpp').read_text()
+    conf = re.search(r'setProbability\((0\.\d+)\)', bench)[1]
+    seed = re.search(r'seeds its RNG with (\d+)', bench)[1]
+    assert f"setMaxIterations({r['max_iterations']})" in bench
+    must(f'(PCL stops early at {100 * float(conf):.0f} % confidence, here after')
+    must(f"PCL's fixed seed ({seed})")
+    threads, runs = re.search(r'(\d+) thread, median of (\d+) runs', k['timing']).groups()
+    must(f'{threads} thread, median of {runs} |')
+    both = [s['ground_both'] / (s['passthrough']['ground'] + s['ransac']['ground'] - s['ground_both']) for s in SCANS]
+    must(f'disagree on about 1 in {round(1 / (1 - sum(both) / n))} ground points')
+    tilts = [math.degrees(math.atan2(math.hypot(a, b), c)) for a, b, c, _ in (s['ransac']['plane_abcd'] for s in SCANS)]
+    rise = 20 * math.tan(math.radians(1.8))
+    assert min(tilts) <= 1.8 <= max(tilts) and round(rise / band) == 3
+    must(f'(1.8 deg is {rise:.2f} m of height at 20 m, three times the band)')
+
+
+def test_level_frame_sentences():
+    """The tf wait in the node and the counts of test/test_launch_level.py, recomputed from that file's own constants."""
+    code = (ROOT / 'src/ground_filter_node.cpp').read_text()
+    wait_s = float(re.search(r'Duration::from_seconds\(([\d.]+)\)', code)[1])
+    must(f"looked up at the cloud's timestamp, waiting up to {1000 * wait_s:.0f} ms")
+    src = (ROOT / 'test/test_launch_level.py').read_text()
+    ns = {'math': math}
+    exec('\n'.join(l for l in src.split('\n') if re.match(r'(PITCH, HEIGHT|FLOOR|OBSTACLES) = ', l)), ns)
+    exec(src[src.index('def in_sensor'):src.index('KEPT_LEVEL')], ns)
+    n_floor, n_obst = len(ns['FLOOR']), len(ns['OBSTACLES'])
+    kept = ns['KEPT_PLAIN']
+    floor_kept = sum(i < n_floor for i in kept)
+    lost = n_obst - sum(i >= n_floor for i in kept)
+    must(f"pitches the sensor {math.degrees(ns['PITCH']):.0f} deg with tf and checks four cases: no parameter "
+         f"({floor_kept} floor points kept, {lost} low obstacle lost), `level_frame` (exactly the {n_obst} obstacles)")
 
 
 if __name__ == '__main__':
