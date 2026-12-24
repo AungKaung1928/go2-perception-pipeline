@@ -49,6 +49,8 @@ def test_filter_limits():
     code = (ROOT / 'src/ground_filter_node.cpp').read_text()
     low, high = re.search(r'setFilterLimits\((-?[\d.]+), ([\d.]+)\)', code).groups()
     must(f'keeps {low} m <= z <= {high} m', 2)
+    must(f"The node's cut ({low} m) is for the Go2 mount")
+    must(f'so {low} m means the same as before')
     test = (ROOT / 'test/test_launch_filter.py').read_text()
     kept, dropped = (len(re.search(rf'{n}_Z = \[(.*)\]', test)[1].split(',')) for n in ('KEPT', 'DROPPED'))
     must(f'({kept + dropped + 1} sent: {kept} inside, {dropped} outside, 1 NaN; only the {kept} inside return)')
