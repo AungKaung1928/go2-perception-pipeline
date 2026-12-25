@@ -83,7 +83,7 @@ int main(int argc, char ** argv)
     "  \"sensor_height_m\": %.2f, \"margin_m\": %.2f,\n"
     "  \"passthrough\": {\"z_min\": %.2f, \"z_max\": %.1f},\n"
     "  \"ransac\": {\"model\": \"SACMODEL_PLANE\", \"distance_m\": %.2f, \"max_iterations\": %d},\n"
-    "  \"timing\": \"filter call only (no file I/O), 1 thread, median of %d runs\",\n"
+    "  \"timing\": \"filter call plus one label per point (no file I/O), 1 thread, median of %d runs\",\n"
     "  \"scans\": [\n",
     kSensorHeight, kMargin, z_min, kZMax, kMargin, kRansacIter, kRuns);
   js << head;

@@ -4,7 +4,7 @@
   "sensor_height_m": 1.73, "margin_m": 0.20,
   "passthrough": {"z_min": -1.53, "z_max": 5.0},
   "ransac": {"model": "SACMODEL_PLANE", "distance_m": 0.20, "max_iterations": 1000},
-  "timing": "filter call only (no file I/O), 1 thread, median of 7 runs",
+  "timing": "filter call plus one label per point (no file I/O), 1 thread, median of 7 runs",
   "scans": [
     {"scan": "000000", "points": 124668,
      "passthrough": {"ground": 68352, "kept": 56316, "above": 0, "ms": 0.503},

@@ -80,6 +80,10 @@ def test_kitti_settings():
     must(f"PCL's fixed seed ({seed})")
     threads, runs = re.search(r'(\d+) thread, median of (\d+) runs', k['timing']).groups()
     must(f'{threads} thread, median of {runs} |')
+    # The timed call returns one label per point, so the run file, the code that writes it and the README say so.
+    what = k['timing'].split(' (')[0]
+    assert 'std::vector<Label> passthrough_split' in bench and f'"timing\\": \\"{what} (' in (ROOT / 'bench/ground_bench.cpp').read_text()
+    must(f'| Time, {what}, {threads} thread, median of {runs} |')
     both = [s['ground_both'] / (s['passthrough']['ground'] + s['ransac']['ground'] - s['ground_both']) for s in SCANS]
     must(f'disagree on about 1 in {round(1 / (1 - sum(both) / n))} ground points')
     tilts = [math.degrees(math.atan2(math.hypot(a, b), c)) for a, b, c, _ in (s['ransac']['plane_abcd'] for s in SCANS)]
