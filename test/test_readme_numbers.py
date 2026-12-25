@@ -90,6 +90,14 @@ def test_kitti_settings():
     rise = 20 * math.tan(math.radians(1.8))
     assert min(tilts) <= 1.8 <= max(tilts) and round(rise / band) == 3
     must(f'(1.8 deg is {rise:.2f} m of height at 20 m, three times the band)')
+    steps, iters = CLAIMS['scan_motion_m']['steps'], CLAIMS['ransac_iterations']['per_scan']
+    must(f'apart, about {sum(steps):.1f} m in total, so this is one place')
+    assert f'- 2026-12-24: the {n} KITTI scans are neighbours on one stretch of road' in README
+    assert f"- 2026-12-24: RANSAC ran {min(iters)}-{max(iters)} iterations per scan, not {r['max_iterations']}; {r['max_iterations']} is the limit." in README
+    assert f'- 2026-12-24: plane tilt is {min(tilts):.1f}-{max(tilts):.1f} deg, not ' in README
+    pcl = re.search(r'PCL (\d+\.\d+)', CLAIMS['ransac_iterations']['from'])[1]
+    must(f'- PCL {pcl}\n')
+    must(f'(needs PCL {pcl} dev headers and CMake, no ROS)')
 
 
 def test_level_frame_sentences():
