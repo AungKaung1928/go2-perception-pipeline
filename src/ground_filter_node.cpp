@@ -25,7 +25,10 @@ public:
       "/velodyne_filtered", 10);
 
     // Frame whose z axis is up, e.g. base_footprint. Empty: cut along the sensor's own z axis.
-    level_frame_ = this->declare_parameter<std::string>("level_frame", "");
+    // Read here only, so a later change is refused instead of accepted without effect.
+    rcl_interfaces::msg::ParameterDescriptor startup_only;
+    startup_only.read_only = true;
+    level_frame_ = this->declare_parameter<std::string>("level_frame", "", startup_only);
     if (!level_frame_.empty()) {
       tf_buffer_ = std::make_unique<tf2_ros::Buffer>(this->get_clock());
       tf_listener_ = std::make_unique<tf2_ros::TransformListener>(*tf_buffer_);

@@ -111,6 +111,7 @@ The `level_frame` columns assume an exact attitude and a flat floor. This option
 How `level_frame` behaves:
 - Only the rotation is used. Heights stay relative to the sensor, so -0.3 m means the same as before, and the published points keep their own frame and stamp.
 - The transform is looked up at the cloud's timestamp, waiting up to 50 ms. Without it the cloud is dropped with a warning: falling back to the tilted cut would publish floor as obstacles without a sign.
+- It is read at startup. Changing it on the running node is refused: before 2026-12-28 `ros2 param set` was accepted without any effect.
 - It is only as good as the frame. In the simulation package `base_footprint` is the plane of the feet when 3 or 4 touch the ground. With fewer it needs the IMU, and that is off by default (`orientation_from_imu`), so part of the tilt can remain while trotting. `odom` adds no levelling: its filter runs in 2D mode on top of `base_footprint`. `base_link` tilts with the body.
 - It does not solve slopes or stairs. That needs a ground fit.
 

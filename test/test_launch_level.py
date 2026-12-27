@@ -16,7 +16,9 @@ import launch_testing
 import launch_testing.actions
 import launch_testing.asserts
 import pytest
+from rcl_interfaces.srv import SetParameters
 import rclpy
+from rclpy.parameter import Parameter
 from sensor_msgs.msg import PointCloud2
 from sensor_msgs_py import point_cloud2
 from std_msgs.msg import Header
@@ -122,6 +124,15 @@ class TestLevelFrame(unittest.TestCase):
 
     def test_late_transform_is_waited_for(self):
         self.check('late', KEPT_LEVEL)
+
+    def test_level_frame_is_refused_while_running(self):
+        # It is read once at startup. Accepting a change would show a frame that the node does not use.
+        client = self.probe.create_client(SetParameters, '/filter_plain/set_parameters')
+        self.assertTrue(client.wait_for_service(timeout_sec=20.0))
+        new = Parameter('level_frame', value='base_footprint').to_parameter_msg()
+        future = client.call_async(SetParameters.Request(parameters=[new]))
+        rclpy.spin_until_future_complete(self.probe, future, timeout_sec=10.0)
+        self.assertFalse(future.result().results[0].successful)
 
     def test_missing_transform_drops_the_cloud(self, proc_output, missing_node):
         out, _ = self.run_clouds('missing', seconds=3.0)
