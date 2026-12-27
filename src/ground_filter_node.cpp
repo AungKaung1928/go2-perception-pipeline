@@ -37,11 +37,18 @@ public:
 private:
   void callback(const sensor_msgs::msg::PointCloud2::SharedPtr msg)
   {
+    if (!readable(*msg)) {
+      RCLCPP_WARN_THROTTLE(this->get_logger(), *this->get_clock(), 2000,
+        "Cloud dropped: x, y, z must be float32 and the data as long as the header says");
+      return;
+    }
     pcl::PointCloud<pcl::PointXYZ>::Ptr cloud(new pcl::PointCloud<pcl::PointXYZ>);
     pcl::fromROSMsg(*msg, *cloud);
 
     pcl::PassThrough<pcl::PointXYZ> pass;
-    pass.setInputCloud(level_frame_.empty() ? cloud : levelled(*cloud, msg->header));
+    // An empty cloud is not levelled: transformPointCloud divides by its width (PCL 1.12).
+    pass.setInputCloud(
+      level_frame_.empty() || cloud->empty() ? cloud : levelled(*cloud, msg->header));
     if (!pass.getInputCloud()) {return;}
     pass.setFilterFieldName("z");
     pass.setFilterLimits(-0.3, 5.0);
@@ -62,6 +69,19 @@ private:
 
     RCLCPP_INFO(this->get_logger(), "Input: %zu pts -> Filtered: %zu pts",
       cloud->size(), filtered->size());
+  }
+
+  // PCL copies what the header promises: it reads past the end of a short data array, and leaves
+  // points at 0,0,0 (kept as obstacles) when x, y, z are not float32.
+  static bool readable(const sensor_msgs::msg::PointCloud2 & msg)
+  {
+    int xyz = 0;
+    for (const auto & f : msg.fields) {
+      xyz += (f.name == "x" || f.name == "y" || f.name == "z") &&
+        f.datatype == sensor_msgs::msg::PointField::FLOAT32 && f.offset + 4 <= msg.point_step;
+    }
+    const std::size_t row = std::size_t{msg.width} * msg.point_step;
+    return xyz == 3 && msg.row_step >= row && msg.data.size() >= std::size_t{msg.row_step} * msg.height;
   }
 
   // The cloud turned (not moved) into level_frame, so z stays relative to the sensor and the limits

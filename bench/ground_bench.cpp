@@ -18,7 +18,7 @@ constexpr float kSensorHeight = 1.73f;
 // Ground band: everything within kMargin of the nominal ground. Same value as the RANSAC
 // distance, so both methods get the same tolerance.
 constexpr float kMargin = 0.2f;
-constexpr float kZMax = 5.0f;  // node's upper limit, src/ground_filter_node.cpp:32
+constexpr float kZMax = 5.0f;  // node's upper limit, src/ground_filter_node.cpp
 constexpr int kRansacIter = 1000;
 constexpr int kRuns = 7;
 
