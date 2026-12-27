@@ -1,5 +1,7 @@
 # Go2 Perception Pipeline
 
+[![ci](https://github.com/AungKaung1928/go2-perception-pipeline/actions/workflows/ci.yml/badge.svg)](https://github.com/AungKaung1928/go2-perception-pipeline/actions/workflows/ci.yml) [![license: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE) [![ROS 2 Humble](https://img.shields.io/badge/ROS%202-Humble-blue)](.github/workflows/ci.yml)
+
 A custom ROS2 C++ perception pipeline for the Unitree Go2 quadruped robot in Gazebo simulation.
 Subscribes to raw Velodyne LiDAR point clouds, removes low points with a fixed height cut (PCL PassThrough,
 keeps -0.3 m <= z <= 5.0 m; no plane fit), and publishes the rest for downstream perception tasks. On a flat floor with a level body that
