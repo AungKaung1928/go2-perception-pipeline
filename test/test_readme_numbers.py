@@ -39,6 +39,7 @@ def test_claims_file():
     steps = CLAIMS['scan_motion_m']['steps']
     must(f"{span(steps, '%.2f')} m apart, about {sum(steps):.1f} m in total")
     f = CLAIMS['floor_after_cut']
+    assert len({len(v) for v in f.values() if isinstance(v, list)}) == 1, 'columns of different length: zip would drop rows'
     for row in zip(f['pitch_deg'], f['raw'], f['kept'], f['floor_kept'], f['floor'],
                    f['level_kept'], f['level_floor_kept']):
         must('| {} deg | {:,} | {:,} | {:,} of {:,} | {:,} | {:,} |'.format(*row))
