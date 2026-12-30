@@ -109,7 +109,7 @@ By default the cut is in the sensor frame, so it tilts with the body. With `leve
 | 2 deg | 5,211 | 3,310 | 866 of 2,655 | 2,488 | 0 |
 | 3 deg | 5,222 | 3,607 | 1,204 of 2,656 | 2,495 | 0 |
 
-Check against Gazebo 11 (2026-12-31): the same world with four fixed VLP-16 sensors at these poses, no robot. Gazebo's sensor plugin returns the same raw count at all four angles (5,239 at 0 deg), and the same cut on its clouds keeps 2,507, 2,712, 3,314 and 3,607 points, at most 4 away from the model. Which points are floor comes from the model only.
+Check against Gazebo 11 (2026-12-31): the same world with four fixed VLP-16 sensors at these poses, no robot. Gazebo's sensor plugin returns the same raw counts as the model at all four angles (5,239 at 0 deg), and the same cut on its clouds keeps 2,507, 2,712, 3,314 and 3,607 points, at most 4 away from the model. Which points are floor comes from the model only.
 
 The `level_frame` columns assume an exact attitude and a flat floor. This option was tested with a launch test and this model only: the node itself has not run with it in Gazebo or on a robot.
 
@@ -152,7 +152,7 @@ Next: per-point ground labels (SemanticKITTI) to turn this into a ground F1 per 
 - 2026-12-24: the 6 KITTI scans are neighbours on one stretch of road, not six places.
 - 2026-12-24: RANSAC ran 25-33 iterations per scan, not 1000; 1000 is the limit.
 - 2026-12-24: plane tilt is 1.5-2.0 deg, not 1.6-2.0; the timed call also builds one label per point.
-- 2026-12-31: the pitch table used wrong sizes for two objects. The world file enlarges `wall_2` and the sphere in its `<state>` block, and the script had the sizes from before that. Kept points at 0-3 deg were 2,098 / 2,287 / 2,912 / 3,208 and are 2,507 / 2,715 / 3,310 / 3,607; floor points kept were 0 / 219 / 866 / 1,211 and are 0 / 212 / 866 / 1,204. The script now reads the sizes from the world file. The conclusion is the same.
+- 2026-12-31: the pitch table used wrong sizes for two objects, and a wrong height for one of them. The world file enlarges `wall_2` and the sphere and lifts the sphere in its `<state>` block, and the script had the values from before that. Kept points at 0-3 deg were 2,098 / 2,287 / 2,912 / 3,208 and are 2,507 / 2,715 / 3,310 / 3,607; floor points kept were 0 / 219 / 866 / 1,211 and are 0 / 212 / 866 / 1,204. The script now reads the sizes from the world file. The conclusion is the same.
 
 ## License
 
