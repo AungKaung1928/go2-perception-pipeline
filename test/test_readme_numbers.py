@@ -3,9 +3,11 @@
 import json
 import math
 import re
+import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / 'scripts'))
 README = (ROOT / 'README.md').read_text()
 SCANS = json.loads((ROOT / 'runs/kitti6_r1.json').read_text())['scans']
 CLAIMS = json.loads((ROOT / 'runs/claims_2026-12-24.json').read_text())
@@ -44,6 +46,27 @@ def test_claims_file():
                    f['level_kept'], f['level_floor_kept']):
         must('| {} deg | {:,} | {:,} | {:,} of {:,} | {:,} | {:,} |'.format(*row))
     assert f"at most {max(r - g for r, g in zip(f['raw'], f['floor'])):,} points are not floor" in README
+
+
+def test_world_shapes_match_gazebo():
+    """The sizes the model reads from the world file, against what Gazebo's sensor measured in the same world."""
+    from world_raycast import shapes
+    world, gazebo = shapes(), CLAIMS['gazebo_check']
+    assert len(world) == 7
+    _, (radius,), centre = world['unit_sphere']
+    fit = gazebo['sphere_fit']
+    assert abs(radius - fit['radius']) < 0.01 and math.dist(centre, fit['centre']) < 0.01, (radius, centre)
+    _, half, pos = world['wall_2']
+    assert abs(pos[0] + half[0] - gazebo['wall_2_face_x']) < 0.01, (pos, half)
+
+
+def test_pitch_table_matches_gazebo():
+    model, gazebo = CLAIMS['floor_after_cut'], CLAIMS['gazebo_check']
+    assert model['pitch_deg'] == gazebo['pitch_deg'] and model['raw'] == gazebo['raw']
+    must(f"({gazebo['raw'][0]:,} at 0 deg)")
+    must('keeps {:,}, {:,}, {:,} and {:,} points'.format(*gazebo['kept']))
+    worst = max(abs(a - b) for k in ('kept', 'level_kept') for a, b in zip(model[k], gazebo[k]))
+    must(f'at most {worst} away from the model')
 
 
 def test_filter_limits():

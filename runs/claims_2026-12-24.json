@@ -2,9 +2,15 @@
   "ransac_iterations": {"from": "bench/ransac_iterations.cpp on scans 000000-000005, PCL 1.12", "per_scan": [27, 25, 33, 29, 31, 32]},
   "scan_motion_m": {"from": "scripts/scan_motion.py, ICP between neighbouring scans", "steps": [0.69, 0.70, 0.71, 0.74, 0.74]},
   "floor_after_cut": {
-    "from": "scripts/world_raycast.py, a model of the Gazebo world, not a Gazebo log",
-    "pitch_deg": [0, 1, 2, 3], "raw": [4888, 4846, 4835, 4845], "kept": [2098, 2287, 2912, 3208],
-    "floor": [2719, 2714, 2679, 2712], "floor_kept": [0, 219, 866, 1211],
-    "level_kept": [2098, 2052, 2078, 2086], "level_floor_kept": [0, 0, 0, 0]
+    "from": "scripts/world_raycast.py, a model of the Gazebo world; recomputed 2026-12-31 with the sizes Gazebo uses",
+    "pitch_deg": [0, 1, 2, 3], "raw": [5239, 5238, 5211, 5222], "kept": [2507, 2715, 3310, 3607],
+    "floor": [2665, 2655, 2655, 2656], "floor_kept": [0, 212, 866, 1204],
+    "level_kept": [2507, 2483, 2488, 2495], "level_floor_kept": [0, 0, 0, 0]
+  },
+  "gazebo_check": {
+    "from": "Gazebo 11.10.2, 2026-12-31: perception_world.world plus 4 static VLP-16 sensors (libgazebo_ros_velodyne_laser.so) at the model's sensor poses, one cloud each, cut computed on the cloud; no robot and no ground_filter_node",
+    "pitch_deg": [0, 1, 2, 3], "raw": [5239, 5238, 5211, 5222], "kept": [2507, 2712, 3314, 3607],
+    "level_kept": [2507, 2484, 2488, 2496],
+    "sphere_fit": {"centre": [0.644, -2.885, 1.162], "radius": 1.161}, "wall_2_face_x": -2.714
   }
 }
