@@ -23,7 +23,7 @@ On 6 neighbouring KITTI scans (one stretch of road) the node's pass-through and 
 ## Based On
 
 This project builds on top of:
-- [unitree-go2-ros2](https://github.com/anujjain-dev/unitree-go2-ros2) — Go2 URDF, CHAMP controller, Gazebo/RViz integration
+- [unitree-go2-ros2](https://github.com/architjain19/unitree-go2-ros2) — Go2 URDF, CHAMP controller, Gazebo/RViz integration
 - Custom perception pipeline (`perception_pipeline` package) written from scratch
 
 ## System Requirements
@@ -47,11 +47,14 @@ sudo apt install ros-humble-gazebo-ros2-control \
 # Create workspace and clone
 mkdir -p ~/go2_sim_ws/src
 cd ~/go2_sim_ws/src
-git clone https://github.com/anujjain-dev/unitree-go2-ros2.git
+git clone https://github.com/architjain19/unitree-go2-ros2.git
 git clone https://github.com/AungKaung1928/go2-perception-pipeline.git perception_pipeline
 
 # Install ROS dependencies
 cd ~/go2_sim_ws
+source /opt/ros/humble/setup.bash
+sudo rosdep init   # first time on this machine only; an error that the file already exists is fine
+rosdep update
 rosdep install --from-paths src --ignore-src -r -y
 
 # Build
